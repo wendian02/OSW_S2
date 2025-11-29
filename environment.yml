@@ -1,0 +1,18 @@
+name: osw-odw-s2
+channels:
+  - conda-forge
+dependencies:
+  - python=3.9
+  - gdal
+  - tensorflow==2.8.0
+  - rasterio
+  - geopandas
+  - pyproj
+  - numpy
+  - pandas
+  - scipy
+  - netcdf4
+  - tifffile
+  - joblib
+  - matplotlib
+  - pip
