@@ -26,12 +26,30 @@ def netcdf_to_multiband_geotiff(netcdf_file, folder_out):
         with nc4.Dataset(netcdf_file, "r") as nc:
             wkt = nc.variables['transverse_mercator'].getncattr('crs_wkt')
             sensor = nc.getncattr('sensor')
-            global_dims = nc.getncattr('global_dims')
-            height, width = global_dims.astype(int)
+            # global_dims = nc.getncattr('global_dims')
+            global_dims = nc.getncattr('data_dimensions')
+            # 判断类型并处理
+            if isinstance(global_dims, (list, tuple, np.ndarray)):
+                height, width = map(int, global_dims)
+            elif isinstance(global_dims, str):
+                # 处理形如 "1020, 804" 的字符串
+                height, width = map(int, global_dims.replace('L', '').replace(',', ' ').split())
+            else:
+                raise TypeError("Unsupported data_dimensions format")
+
+            print(height, width)
+            # print(global_dims)
+
+            # height, width = global_dims.astype(int)
             
             # Sensor-specific band configuration
-            if sensor in ['S2A_MSI', 'S2B_MSI']:
-                bands = [443,492,560,665,704,740,783,833,865,1614,2202] if sensor == 'S2A_MSI' else [442,492,559,665,704,739,780,833,864,1610,2186]
+            if sensor in ['S2A_MSI', 'S2B_MSI', 'S2C_MSI']:
+                if sensor == 'S2A_MSI':
+                    bands = [443,492,560,665,704,740,783,833,865,1614,2202]  
+                if sensor == 'S2B_MSI':
+                    bands =[442,492,559,665,704,739,780,833,864,1610,2186]
+                if sensor == 'S2C_MSI':
+                    bands = [444,489,561,667,707,741,785,835,866,1612,2191]
             else:
                 raise ValueError("Unsupported sensor")
             
@@ -62,8 +80,9 @@ def netcdf_to_multiband_geotiff(netcdf_file, folder_out):
         
         # Transform the latitude and longitude to the target projection 
         # For this, find the min/max coordinates in the projected system
-        xmin, ymin = transformer.transform(lon[10979,0], lat[10979,0])
-        xmax, ymax = transformer.transform(lon[0,10979], lat[0,10979])
+        ny, nx = lon.shape
+        xmin, ymin = transformer.transform(lon[ny-1,0], lat[ny-1,0])
+        xmax, ymax = transformer.transform(lon[0,nx-1], lat[0,nx-1])
                 
         transform_ = from_origin(round(xmin-5,-1), round(ymax+5,-1), 10, 10)
         

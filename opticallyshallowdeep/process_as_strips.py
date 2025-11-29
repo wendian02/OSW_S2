@@ -19,21 +19,21 @@ tf.compat.v1.logging.set_verbosity(tf.compat.v1.logging.ERROR)
 
 from .make_vertical_strips import make_vertical_strips
 
-def process_as_strips (full_img, image_path, if_SR, model_path, selected_columns, model_columns, file_in, cloud_list):
+def process_as_strips(full_img, image_path, if_SR, model_path, selected_columns, model_columns, file_in, cloud_list=None):
     striplist=make_vertical_strips(full_img) #create a list of strips with overlap
     RGBlist=[]
     
     for n in range(len(striplist)):
         print("Strip {}/5".format(n+1))
-        strip_p=process_img_to_rgb(striplist[n],image_path, if_SR, model_path, selected_columns, model_columns, file_in, cloud_list[n]) #output is RGB of image
+        strip_p=process_img_to_rgb(striplist[n],image_path, if_SR, model_path, selected_columns, model_columns, file_in, img_cloud=cloud_list) #output is RGB of image
         RGBlist.append(strip_p) #append processed strip to RGB list
     RGB_img=join_vertical_strips(RGBlist[0], RGBlist[1], RGBlist[2], RGBlist[3],RGBlist[4])
     plot_RGB_img(RGB_img, image_path) #save the final image
     return RGB_img
 
-def process_img_to_rgb(img, file_path, if_SR, model_path, selected_columns, model_columns, file_in, img_cloud):
+def process_img_to_rgb(img, file_path, if_SR, model_path, selected_columns, model_columns, file_in, img_cloud=None):
     img,img_name,correction=correct_baseline(img,file_path, if_SR, file_in)#used on slices or whole images
-    final_cord=get_water_pix_coord(img,correction, if_SR, img_cloud) #getting coordinates of water pixels
+    final_cord=get_water_pix_coord(img,correction, if_SR, img_cloud=img_cloud) #getting coordinates of water pixels
     if len(final_cord)==0:
         RGB_img=make_blank_img(img)
         return RGB_img
@@ -63,7 +63,8 @@ def correct_baseline(img,file_path, if_SR, file_in):
         
         # Open the NetCDF file
         with nc4.Dataset(file_in, "r") as nc:
-            tile_code = nc.getncattr('tile_code')
+            # tile_code = nc.getncattr('tile_code')
+            tile_code = nc.getncattr('system:index').split('_')[-1]
             img_name = tile_code[1:]
             
         imgf = img
@@ -104,7 +105,7 @@ def correct_baseline(img,file_path, if_SR, file_in):
     del img
     return imgf, img_name, correction
     
-def get_water_pix_coord(img,correction, if_SR, img_cloud):
+def get_water_pix_coord(img,correction, if_SR, img_cloud=None):
     #creates the mask of what is water by using Glint threshold, NDWI, NDSI...
     if if_SR == False:
         glint_t= 1500#this glint thresholds were used when training the model.
@@ -130,29 +131,23 @@ def get_water_pix_coord(img,correction, if_SR, img_cloud):
     del b3,b11,NDSI,coordinates_NDSI,ndsir,ndsic
     gc.collect()
     
-    coordinates_cloud = np.where(np.invert(img_cloud))
-    cloudr, cloudc = coordinates_cloud
-    coordinate_list_cloud = list(zip(cloudr, cloudc))#where not glint
-    del cloudr, cloudc,coordinates_cloud  
-    gc.collect()
-    
-    # L1C
     if if_SR == False:
-        ND_coordinates = np.column_stack(np.where(np.all((img > correction) & (img < 30000), axis=-1)))#where not no data (in any band)
-        ND_coordinates_list = list(map(tuple, ND_coordinates))
-        common_coordinates_set = set(glint_coordinates_list) & set(ND_coordinates_list)& set(coordinate_list_NDWI)& set(coordinate_list_NDSI)& set(coordinate_list_cloud)
-        common_coordinates_list = list(common_coordinates_set)  # Convert set to list
-        del ND_coordinates,ND_coordinates_list,common_coordinates_set,glint_coordinates_list
+        coordinates_cloud = np.where(np.invert(img_cloud))
+        cloudr, cloudc = coordinates_cloud
+        coordinate_list_cloud = list(zip(cloudr, cloudc))#where not glint
+        del cloudr, cloudc,coordinates_cloud  
+        gc.collect()
     
-    # L2R
-    else:
-        ND_coordinates = np.column_stack(np.where(np.all((img > -30000) & (img < 30000), axis=-1)))#where not no data (in any band)
-        ND_coordinates_list = list(map(tuple, ND_coordinates))
-        Acolite_pix=np.column_stack(np.where(np.all((img <= 3000), axis=-1)))#threshold from ACOLITE
-        Acolite_pix_list = list(map(tuple, Acolite_pix))
-        common_coordinates_set = set(glint_coordinates_list)&set(Acolite_pix_list)&set(ND_coordinates_list)&set(coordinate_list_NDWI)& set(coordinate_list_cloud)
-        common_coordinates_list = list(common_coordinates_set)
-        del common_coordinates_set,Acolite_pix,Acolite_pix_list,ND_coordinates,ND_coordinates_list,glint_coordinates_list
+
+    ND_coordinates = np.column_stack(np.where(np.all((img > -30000) & (img < 30000), axis=-1)))#where not no data (in any band)
+    ND_coordinates_list = list(map(tuple, ND_coordinates))
+    Acolite_pix=np.column_stack(np.where(np.all((img <= 3000), axis=-1)))#threshold from ACOLITE
+    Acolite_pix_list = list(map(tuple, Acolite_pix))
+    # common_coordinates_set = set(glint_coordinates_list)&set(Acolite_pix_list)&set(ND_coordinates_list)&set(coordinate_list_NDWI)& set(coordinate_list_cloud)
+    common_coordinates_set = set(glint_coordinates_list)&set(Acolite_pix_list)&set(ND_coordinates_list)&set(coordinate_list_NDWI)
+
+    common_coordinates_list = list(common_coordinates_set)
+    del common_coordinates_set,Acolite_pix,Acolite_pix_list,ND_coordinates,ND_coordinates_list,glint_coordinates_list
     gc.collect()
     return common_coordinates_list
 
