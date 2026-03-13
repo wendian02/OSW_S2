@@ -64,7 +64,8 @@ def correct_baseline(img,file_path, if_SR, file_in):
         # Open the NetCDF file
         with nc4.Dataset(file_in, "r") as nc:
             # tile_code = nc.getncattr('tile_code')
-            tile_code = nc.getncattr('system:index').split('_')[-1]
+            # tile_code = nc.getncattr('system:index').split('_')[-1]
+            tile_code = nc.getncattr("tile_code") if "tile_code" in nc.ncattrs() else nc.getncattr("system:index").split("_")[-1]
             img_name = tile_code[1:]
             
         imgf = img

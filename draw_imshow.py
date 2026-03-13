@@ -7,6 +7,7 @@ import matplotlib.colors as colors
 import rasterio
 import sys
 import xarray as xr
+import glob
 
 
 def read_S2OSW_tiff(tiff_fn):
@@ -29,9 +30,11 @@ def read_S2OSW_tiff(tiff_fn):
 
 if __name__ == "__main__":
 
-    L2W_fn = r"/Volumes/DATA/Sentinel-2/Dongsha/2025-08-07/S2A_MSI_2025_08_07_02_41_43_50QMH_L2W_GEE_2025-08-07.nc"
-    tiff_fn = r"/Volumes/DATA/Sentinel-2/Dongsha/2025-08-07/output-osw/S2A_MSI_2025_08_07_02_41_43_50QMH_L2R_GEE_2025-08-07_OSW_ODW.tif"
-    ofile = r"/Volumes/DATA/Sentinel-2/Dongsha/2025-08-07/output-osw/water_type.png"
+    file_dir = r"/Volumes/DATA/Sentinel-2/Raleigh/2025-08-03"
+    L2W_fn = glob.glob(file_dir + "/**/*_L2W_*.nc", recursive=True)[0]
+    tiff_fn = glob.glob(file_dir + "/**/*_OSW_ODW.tif", recursive=True)[0]
+    ofile = os.path.join(file_dir, "water_type.png")
+
 
     with xr.open_dataset(L2W_fn) as ds:
         l2_flags = ds['l2_flags'].values
@@ -60,4 +63,4 @@ if __name__ == "__main__":
     plt.axis('off')
     plt.tight_layout()
     plt.savefig(ofile, dpi=300, bbox_inches='tight')
-    plt.show()
+    plt.show(block=False)
