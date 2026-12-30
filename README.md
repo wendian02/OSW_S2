@@ -1,3 +1,6 @@
+> **Note:** This repository is a modified version of [Optically-Shallow-Deep](https://github.com/yulunwu8/Optically-Shallow-Deep), adapted to process ACOLITE L2R files without requiring the original Sentinel-2 L1C files.
+
+
 # Optically-Shallow-Deep 
 
 This python tool delineates optically shallow and deep waters in Sentinel-2 imagery. The tool uses a deep neural network (DNN) that was trained on a diverse set of global images.
@@ -90,11 +93,7 @@ Output is a 1-band geotiff, with values of prediction probability of optically s
 A log file, an intermediate multi-band geotiff, and a preview PNG are also generated in the output folder. They can be deleted after the processing. 
 
 
-**Sample Sentinel-2 scene and output:**
 
-<img src="images/TOA.jpeg"  height="500">
-
-<img src="images/OSW.jpeg"  height="500">
 
 
 ## Tips 
